@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 
 namespace YouTubeBrowser
 {
@@ -105,9 +106,10 @@ namespace YouTubeBrowser
                 Url = url
             };
 
-            // Set up the tab item with simple styling
+            // Set up the tab item with the title as header (the style will handle the close button)
             tabItem.Header = "Loading...";
             tabItem.Content = webView;
+            tabItem.Tag = browserTab; // Store reference for close button
 
             // Add to collections
             _tabs.Add(browserTab);
@@ -226,19 +228,54 @@ namespace YouTubeBrowser
             await CreateNewTab();
         }
 
+        private void CloseTab(BrowserTab tabToClose)
+        {
+            if (tabToClose != null && _tabs.Count > 1)
+            {
+                // Dispose WebView2
+                tabToClose.WebView.Dispose();
+                
+                // Remove from collections
+                TabControl.Items.Remove(tabToClose.TabItem);
+                _tabs.Remove(tabToClose);
+                
+                UpdateUI();
+            }
+        }
+
+        // New event handler for individual tab close buttons
+        private void TabCloseButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button button)
+            {
+                // Find the TabItem that contains this button
+                var tabItem = FindParent<TabItem>(button);
+                if (tabItem?.Tag is BrowserTab browserTab)
+                {
+                    CloseTab(browserTab);
+                }
+            }
+        }
+
+        // Helper method to find parent control
+        private T? FindParent<T>(DependencyObject child) where T : DependencyObject
+        {
+            var parent = VisualTreeHelper.GetParent(child);
+            while (parent != null)
+            {
+                if (parent is T parentOfType)
+                    return parentOfType;
+                parent = VisualTreeHelper.GetParent(parent);
+            }
+            return null;
+        }
+
         private void CloseTabButton_Click(object sender, RoutedEventArgs e)
         {
             var currentTab = GetCurrentTab();
-            if (currentTab != null && _tabs.Count > 1)
+            if (currentTab != null)
             {
-                // Dispose WebView2
-                currentTab.WebView.Dispose();
-                
-                // Remove from collections
-                TabControl.Items.Remove(currentTab.TabItem);
-                _tabs.Remove(currentTab);
-                
-                UpdateUI();
+                CloseTab(currentTab);
             }
         }
 
